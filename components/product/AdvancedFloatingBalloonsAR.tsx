@@ -691,6 +691,34 @@ function ActionButton({
  *  ГЛАВНЫЙ КОМПОНЕНТ
  * ======================================================================== */
 
+/**
+ * Процедурная раскладка связки из N шаров — аккуратный кластер: крупные шары
+ * сверху-по-центру, мельче и шире книзу (golden-angle спираль для «природной»
+ * непериодичности). Цвета и фактура (foil/latex) чередуются.
+ */
+function buildBunchLayout(n: number, colors: string[]): BalloonSpec[] {
+  const count = Math.max(1, Math.min(9, Math.round(n)));
+  const golden = Math.PI * (3 - Math.sqrt(5));
+  const specs: BalloonSpec[] = [];
+  for (let i = 0; i < count; i++) {
+    const t = count === 1 ? 0 : i / (count - 1); // 0 (верх) → 1 (низ)
+    const angle = i * golden;
+    const radius = 0.12 + 0.52 * Math.sqrt(t);
+    specs.push({
+      position: [
+        Math.cos(angle) * radius,
+        1.45 - t * 0.95,
+        Math.sin(angle) * radius * 0.7,
+      ],
+      scale: 0.52 - t * 0.18,
+      color: colors[i % colors.length],
+      seed: i * 1.7 + 0.3,
+      finish: i % 2 === 0 ? 'foil' : 'latex',
+    });
+  }
+  return specs;
+}
+
 export interface AdvancedFloatingBalloonsARProps {
   /** Название товара — показывается в шапке immersive-режима */
   productName?: string;
@@ -706,6 +734,12 @@ export interface AdvancedFloatingBalloonsARProps {
   customColors?: string[];
   /** Название синтезированной из цветов товара композиции */
   customCompositionName?: string;
+  /**
+   * Количество шаров в наборе (например, из «5 шт» в названии товара).
+   * Если задано — композиция «Ваш набор» строится ровно из стольких шаров.
+   * Ограничивается 1–9 для аккуратной сцены.
+   */
+  customBalloonCount?: number;
   /** Класс для внешней кнопки-триггера */
   triggerClassName?: string;
 }
@@ -716,26 +750,25 @@ export default function AdvancedFloatingBalloonsAR({
   compositions = COMPOSITIONS,
   customColors,
   customCompositionName = 'Ваш набор',
+  customBalloonCount,
   triggerClassName = '',
 }: AdvancedFloatingBalloonsARProps) {
-  // Композиция из реальных цветов товара — берём раскладку первого пресета и
-  // перекрашиваем шары, циклически проходя по цветам набора.
+  // Композиция из реальных цветов товара: N шаров (из количества набора) в
+  // процедурной раскладке, перекрашенных циклически по цветам товара.
   const compositionsAll = useMemo<CompositionPreset[]>(() => {
     const colors = (customColors ?? []).filter(Boolean);
     if (colors.length === 0) return compositions;
     const base = compositions[0];
+    const count = customBalloonCount ?? base.balloons.length;
     const custom: CompositionPreset = {
       id: '__product',
       name: customCompositionName,
       emoji: '🎈',
       palette: Array.from(new Set(colors)).slice(0, 6),
-      balloons: base.balloons.map((b, i) => ({
-        ...b,
-        color: colors[i % colors.length],
-      })),
+      balloons: buildBunchLayout(count, colors),
     };
     return [custom, ...compositions];
-  }, [compositions, customColors, customCompositionName]);
+  }, [compositions, customColors, customCompositionName, customBalloonCount]);
 
   const hasProductColors = (customColors ?? []).filter(Boolean).length > 0;
 

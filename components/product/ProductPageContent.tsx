@@ -36,6 +36,13 @@ export function ProductPageContent({
   const leadFallback =
     "Гелиевые и воздушные шары — надуваем при вас и привозим точно к торжеству.";
 
+  // Количество шаров из названия («5 шт», «Облако из 15 шаров») → размер связки
+  // в AR-превью. undefined, если в названии числа нет.
+  const balloonCountMatch = product.name.match(/(\d+)\s*(?:шт|шар)/i);
+  const customBalloonCount = balloonCountMatch
+    ? Number(balloonCountMatch[1])
+    : undefined;
+
   return (
     <section className="sec product-page">
       <div className="wrap">
@@ -90,6 +97,7 @@ export function ProductPageContent({
               <BalloonsARClient
                 productName={product.name}
                 customColors={product.colors.map((c) => COLORS[c])}
+                customBalloonCount={customBalloonCount}
                 initialCompositionId="romantic"
               />
             </div>
