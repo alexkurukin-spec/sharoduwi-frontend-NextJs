@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { HowToOrderLink } from "@/components/HowToOrderLink";
-import type { Product, ProductDetails } from "@/lib/data";
+import { COLORS, type Product, type ProductDetails } from "@/lib/data";
 import { fmt } from "@/lib/balloons";
 import { ProductActions } from "@/components/product/ProductActions";
+import { BalloonsARClient } from "@/components/product/BalloonsARClient";
 import { ProductCard } from "@/components/product/ProductCard";
 import { ProductGallery } from "@/components/product/ProductGallery";
 import {
@@ -34,6 +35,13 @@ export function ProductPageContent({
   const leadHtml = prepareProductLead(product.briefDescription);
   const leadFallback =
     "Гелиевые и воздушные шары — надуваем при вас и привозим точно к торжеству.";
+
+  // Количество шаров из названия («5 шт», «Облако из 15 шаров») → размер связки
+  // в AR-превью. undefined, если в названии числа нет.
+  const balloonCountMatch = product.name.match(/(\d+)\s*(?:шт|шар)/i);
+  const customBalloonCount = balloonCountMatch
+    ? Number(balloonCountMatch[1])
+    : undefined;
 
   return (
     <section className="sec product-page">
@@ -82,6 +90,17 @@ export function ProductPageContent({
               <p className="product-lead">{leadFallback}</p>
             )}
             <ProductActions productId={product.id} />
+
+            {/* AR-примерка: 3D-превью связки + WebXR камера.
+                Стартовая композиция собирается из реальных цветов товара. */}
+            <div style={{ marginTop: 14 }}>
+              <BalloonsARClient
+                productName={product.name}
+                customColors={product.colors.map((c) => COLORS[c])}
+                customBalloonCount={customBalloonCount}
+                initialCompositionId="romantic"
+              />
+            </div>
           </div>
         </div>
 
