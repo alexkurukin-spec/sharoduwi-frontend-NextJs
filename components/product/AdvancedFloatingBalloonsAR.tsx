@@ -698,6 +698,14 @@ export interface AdvancedFloatingBalloonsARProps {
   initialCompositionId?: string;
   /** Кастомные композиции (перекрывают дефолтные) */
   compositions?: CompositionPreset[];
+  /**
+   * HEX-цвета конкретного товара. Если переданы — из них собирается композиция
+   * «Ваш набор», которая ставится первой и выбирается по умолчанию, чтобы превью
+   * подстраивалось под цвета выбранного набора.
+   */
+  customColors?: string[];
+  /** Название синтезированной из цветов товара композиции */
+  customCompositionName?: string;
   /** Класс для внешней кнопки-триггера */
   triggerClassName?: string;
 }
@@ -706,11 +714,34 @@ export default function AdvancedFloatingBalloonsAR({
   productName = 'Композиция из шаров',
   initialCompositionId,
   compositions = COMPOSITIONS,
+  customColors,
+  customCompositionName = 'Ваш набор',
   triggerClassName = '',
 }: AdvancedFloatingBalloonsARProps) {
+  // Композиция из реальных цветов товара — берём раскладку первого пресета и
+  // перекрашиваем шары, циклически проходя по цветам набора.
+  const compositionsAll = useMemo<CompositionPreset[]>(() => {
+    const colors = (customColors ?? []).filter(Boolean);
+    if (colors.length === 0) return compositions;
+    const base = compositions[0];
+    const custom: CompositionPreset = {
+      id: '__product',
+      name: customCompositionName,
+      emoji: '🎈',
+      palette: Array.from(new Set(colors)).slice(0, 6),
+      balloons: base.balloons.map((b, i) => ({
+        ...b,
+        color: colors[i % colors.length],
+      })),
+    };
+    return [custom, ...compositions];
+  }, [compositions, customColors, customCompositionName]);
+
+  const hasProductColors = (customColors ?? []).filter(Boolean).length > 0;
+
   const [open, setOpen] = useState(false);
   const [presetId, setPresetId] = useState(
-    initialCompositionId ?? compositions[0].id,
+    hasProductColors ? '__product' : initialCompositionId ?? compositions[0].id,
   );
   const [colorOverride, setColorOverride] = useState<string | null>(null);
   const [autoRotate, setAutoRotate] = useState(true);
@@ -721,8 +752,8 @@ export default function AdvancedFloatingBalloonsAR({
   const captureFn = useRef<(() => string) | null>(null);
 
   const activePreset = useMemo(
-    () => compositions.find((c) => c.id === presetId) ?? compositions[0],
-    [compositions, presetId],
+    () => compositionsAll.find((c) => c.id === presetId) ?? compositionsAll[0],
+    [compositionsAll, presetId],
   );
 
   // — Проверка поддержки WebXR immersive-ar —
@@ -777,13 +808,13 @@ export default function AdvancedFloatingBalloonsAR({
   }, []);
 
   const handleRandom = useCallback(() => {
-    const other = compositions.filter((c) => c.id !== presetId);
+    const other = compositionsAll.filter((c) => c.id !== presetId);
     const next = other[Math.floor(Math.random() * other.length)] ?? activePreset;
     setPresetId(next.id);
     // случайный цвет из новой палитры (иногда — родные)
     const roll = Math.random();
     setColorOverride(roll > 0.4 ? next.palette[Math.floor(Math.random() * next.palette.length)] : null);
-  }, [compositions, presetId, activePreset]);
+  }, [compositionsAll, presetId, activePreset]);
 
   const downloadSnapshot = useCallback(() => {
     if (!snapshot) return;
@@ -895,7 +926,7 @@ export default function AdvancedFloatingBalloonsAR({
 
             {/* Нижняя панель управления */}
             <Controls
-              presets={compositions}
+              presets={compositionsAll}
               activePreset={activePreset}
               onSelectPreset={setPresetId}
               activeColor={colorOverride}

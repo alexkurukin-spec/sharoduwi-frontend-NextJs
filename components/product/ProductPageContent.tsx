@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { HowToOrderLink } from "@/components/HowToOrderLink";
-import type { Product, ProductDetails } from "@/lib/data";
+import { COLORS, type Product, type ProductDetails } from "@/lib/data";
 import { fmt } from "@/lib/balloons";
 import { ProductActions } from "@/components/product/ProductActions";
 import { BalloonsARClient } from "@/components/product/BalloonsARClient";
@@ -84,10 +84,12 @@ export function ProductPageContent({
             )}
             <ProductActions productId={product.id} />
 
-            {/* AR-примерка: 3D-превью связки + WebXR камера */}
+            {/* AR-примерка: 3D-превью связки + WebXR камера.
+                Стартовая композиция собирается из реальных цветов товара. */}
             <div style={{ marginTop: 14 }}>
               <BalloonsARClient
                 productName={product.name}
+                customColors={product.colors.map((c) => COLORS[c])}
                 initialCompositionId="romantic"
               />
             </div>
